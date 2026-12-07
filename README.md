@@ -60,23 +60,26 @@ docker run -d --name mongo-tarefas -p 27017:27017 mongo:7
 
 git clone https://github.com/moronioliveira/agendador-tarefas.git
 cd agendador-tarefas
+export JWT_SECRET="a-mesma-chave-usada-no-servico-usuario"   # obrigatória
+# opcionais: MONGODB_URI (padrão mongodb://localhost:27017/db_agendador), USUARIO_URL (padrão localhost:8080)
+
 ./gradlew bootRun        # http://localhost:8081
 ```
 
-Configuração em `src/main/resources/application.properties`: `spring.data.mongodb.uri`, `usuario.url` e `server.port=8081`.
+Configuração em `src/main/resources/application.properties`, lida das variáveis `JWT_SECRET`, `MONGODB_URI` e `USUARIO_URL`; `server.port=8081`. O `JWT_SECRET` precisa ser **o mesmo** do serviço `usuario`, porque o token é emitido lá e validado aqui.
 
 Fluxo de teste: crie um usuário e faça login no serviço `usuario`, depois:
 
 ```bash
 curl -X POST localhost:8081/tarefas \
   -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" \
-  -d '{"nomeTarefa":"Reunião","descricao":"Alinhamento semanal","dataEvento":"2027-01-10T09:00:00"}'
+  -d '{"nomeTarefa":"Reunião","descricao":"Alinhamento semanal","dataEvento":"10-01-2027 09:00:00"}'
 ```
 
 ## Estado atual e próximos passos
 
 - [ ] **Disparo automático de lembretes:** o serviço [`notificacao`](https://github.com/moronioliveira/notificacao) já envia o e-mail; falta um job `@Scheduled` aqui que busque tarefas `PENDENTE` do período, chame a notificação e marque `NOTIFICADO`.
-- [ ] Chave JWT compartilhada com o serviço de usuário via variável de ambiente (hoje é valor de desenvolvimento).
+- [x] Chave JWT e URLs de Mongo/usuário vindas de variáveis de ambiente (sem segredo no código).
 - [ ] Garantir que apenas o dono da tarefa possa alterar/remover (`id` + `emailUsuario`).
 - [ ] Testes automatizados da regra de negócio.
 - [ ] Dockerfile e `docker-compose` unindo os 4 serviços.
